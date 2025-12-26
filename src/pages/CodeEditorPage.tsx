@@ -1,20 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import CodeEditor from "../components/Editor";
-import { documentService } from '../services/documentService';
+import { documentService } from "../services/documentService";
 
 export default function CodeEditorPage() {
 	const docId = 100;
-	const [initialValue, setInitialValue] = useState('');
+	const [initialValue, setInitialValue] = useState("");
 	const [isLoading, setIsLoading] = useState(true);
 
 	useEffect(() => {
 		const loadContent = async () => {
 			try {
-				const reconstructedContent = await documentService.reconstructDocument(docId);
+				setIsLoading(true);
+				const reconstructedContent =
+					await documentService.reconstructDocument(docId);
 				setInitialValue(reconstructedContent);
 			} catch (error) {
-				console.error('Failed to load content:', error);
-				setInitialValue(''); // Fallback to empty
+				console.error("Failed to load content:", error);
+				setInitialValue(""); // Fallback to empty
 			} finally {
 				setIsLoading(false);
 			}
