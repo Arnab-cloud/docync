@@ -62,39 +62,46 @@ export default function CodeEditor({ initialValue = "", docId }: Props) {
 			extensions: [
 				basicSetup,
 
-					EditorView.updateListener.of((update) => {
-						if (update.docChanged) {
-							update.changes.iterChanges(
-								(from, to, _fromB, _toB, inserted) => {
-									const newDiffs = [];
-									
-									// DELETE
-									if (from < to) {
-										newDiffs.push({ from, to, insertedText: "" });
-									}
+				EditorView.updateListener.of((update) => {
+					if (update.docChanged) {
+						update.changes.iterChanges(
+							(from, to, _fromB, _toB, inserted) => {
+								const newDiffs = [];
 
-									const insertedText = inserted.toString();
-									if (insertedText.length) {
-										newDiffs.push({ from, to, insertedText });
-									}
-									
-									if (newDiffs.length > 0) {
-										diffsRef.current = [...diffsRef.current, ...newDiffs];
-										setDiffs([...diffsRef.current]);
-										
-										// Handle debouncing directly
-										if (saveTimeoutRef.current) {
-											clearTimeout(saveTimeoutRef.current);
-										}
-										console.log("Setting time out");
-										saveTimeoutRef.current = setTimeout(() => {
-											saveChangesToDB();
-										}, 1000);
-									}
+								// DELETE
+								if (from < to) {
+									newDiffs.push({
+										from,
+										to,
+										insertedText: "",
+									});
 								}
-							);
-						}
-					}),
+
+								const insertedText = inserted.toString();
+								if (insertedText.length) {
+									newDiffs.push({ from, to, insertedText });
+								}
+
+								if (newDiffs.length > 0) {
+									diffsRef.current = [
+										...diffsRef.current,
+										...newDiffs,
+									];
+									setDiffs([...diffsRef.current]);
+
+									// Handle debouncing directly
+									if (saveTimeoutRef.current) {
+										clearTimeout(saveTimeoutRef.current);
+									}
+									console.log("Setting time out");
+									saveTimeoutRef.current = setTimeout(() => {
+										saveChangesToDB();
+									}, 1000);
+								}
+							}
+						);
+					}
+				}),
 			],
 		});
 

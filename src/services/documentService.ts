@@ -125,8 +125,29 @@ export const documentService = {
 
 	async reconstructDocument(docId: number): Promise<string> {
 		const doc = await this.getDocument(docId);
-		if (!doc) throw new Error("Document not found");
+		if (!doc) {
+			// If no document exists, reconstruct from all changes
+			const changes = await editorDb.changes
+				.where('doc_id')
+				.equals(docId)
+				.sortBy('id');
+			
+			if (changes.length === 0) return '';
+			
+			let content = '';
+			for (const change of changes) {
+				if (change.insertedText === '') {
+					// Deletion
+					content = content.slice(0, change.from) + content.slice(change.to);
+				} else {
+					// Insertion
+					content = content.slice(0, change.from) + change.insertedText + content.slice(change.to);
+				}
+			}
+			return content;
+		}
 
+		// Reconstruct from document snapshot + unsaved changes
 		const changes = await editorDb.changes
 			.where("doc_id")
 			.equals(docId)
