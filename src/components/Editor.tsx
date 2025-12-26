@@ -20,13 +20,16 @@ export default function CodeEditor({ initialValue = "", docId }: Props) {
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const viewRef = useRef<EditorView | null>(null);
 	const [diffs, setDiffs] = useState<DiffType[]>([]);
+	const diffsRef = useRef<DiffType[]>([]);
 	const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	const saveChangesToDB = useCallback(async () => {
-		if (diffs.length === 0) return;
+		console.log("call is here");
+		if (diffsRef.current.length === 0) return;
 
+		console.log("call does not reach here");
 		// Capture current diffs to save
-		const changesToSave = diffs.map(
+		const changesToSave = diffsRef.current.map(
 			(diff) =>
 				({
 					doc_id: docId,
@@ -42,52 +45,56 @@ export default function CodeEditor({ initialValue = "", docId }: Props) {
 			console.log("Saving changes");
 			await editorDb.changes.bulkAdd(changesToSave);
 			// Only remove the changes that were actually saved
-			setDiffs((prevDiffs) => prevDiffs.slice(changesToSave.length));
+			const remainingDiffs = diffsRef.current.slice(changesToSave.length);
+			diffsRef.current = remainingDiffs;
+			setDiffs(remainingDiffs);
 			console.log("Changes saved");
 		} catch (error) {
 			console.error("Failed to save changes:", error);
 		}
-	}, [diffs, docId]);
-
-	const debouncedSave = useCallback(() => {
-		if (saveTimeoutRef.current) {
-			clearTimeout(saveTimeoutRef.current);
-		}
-		saveTimeoutRef.current = setTimeout(saveChangesToDB, 1000);
-	}, [saveChangesToDB]);
+	}, [docId]);
 
 	useEffect(() => {
-		if (!containerRef.current) return;
+		if (!containerRef.current || viewRef.current) return;
 
 		const state = EditorState.create({
 			doc: initialValue,
 			extensions: [
 				basicSetup,
 
-				EditorView.updateListener.of((update) => {
-					if (update.docChanged) {
-						update.changes.iterChanges(
-							(from, to, _fromB, _toB, inserted) => {
-								// DELETE
-								if (from < to) {
-									setDiffs((old_val) => [
-										...old_val,
-										{ from, to, insertedText: "" },
-									]);
-								}
+					EditorView.updateListener.of((update) => {
+						if (update.docChanged) {
+							update.changes.iterChanges(
+								(from, to, _fromB, _toB, inserted) => {
+									const newDiffs = [];
+									
+									// DELETE
+									if (from < to) {
+										newDiffs.push({ from, to, insertedText: "" });
+									}
 
-								const insertedText = inserted.toString();
-								if (insertedText.length) {
-									setDiffs((old_val) => [
-										...old_val,
-										{ from, to, insertedText },
-									]);
+									const insertedText = inserted.toString();
+									if (insertedText.length) {
+										newDiffs.push({ from, to, insertedText });
+									}
+									
+									if (newDiffs.length > 0) {
+										diffsRef.current = [...diffsRef.current, ...newDiffs];
+										setDiffs([...diffsRef.current]);
+										
+										// Handle debouncing directly
+										if (saveTimeoutRef.current) {
+											clearTimeout(saveTimeoutRef.current);
+										}
+										console.log("Setting time out");
+										saveTimeoutRef.current = setTimeout(() => {
+											saveChangesToDB();
+										}, 1000);
+									}
 								}
-								debouncedSave();
-							}
-						);
-					}
-				}),
+							);
+						}
+					}),
 			],
 		});
 
@@ -103,8 +110,9 @@ export default function CodeEditor({ initialValue = "", docId }: Props) {
 				clearTimeout(saveTimeoutRef.current);
 			}
 			view.destroy();
+			viewRef.current = null;
 		};
-	}, [debouncedSave]);
+	}, [initialValue]);
 
 	return (
 		<div>
