@@ -2,8 +2,8 @@ import { EditorState } from "@codemirror/state";
 import { basicSetup } from "codemirror";
 import { EditorView } from "codemirror";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { editorDb } from "../models/editorDb";
 import type { Change } from "../models/Change";
+import { editorDb } from "../models/editorDb";
 
 type Props = {
 	initialValue?: string;
@@ -24,10 +24,8 @@ export default function CodeEditor({ initialValue = "", docId }: Props) {
 	const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	const saveChangesToDB = useCallback(async () => {
-		console.log("call is here");
 		if (diffsRef.current.length === 0) return;
 
-		console.log("call does not reach here");
 		// Capture current diffs to save
 		const changesToSave = diffsRef.current.map(
 			(diff) =>
@@ -37,7 +35,7 @@ export default function CodeEditor({ initialValue = "", docId }: Props) {
 					to: diff.to,
 					insertedText: diff.insertedText,
 					timestamp: new Date(),
-					synced: false,
+					synced: 0,
 				} as Change)
 		);
 

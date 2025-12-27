@@ -5,5 +5,5 @@ export interface Change {
 	to: number;
 	insertedText: string;
 	timestamp: Date;
-	synced: boolean;
+	synced: 0 | 1;
 }

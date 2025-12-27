@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import CodeEditor from "../components/Editor";
 import {
 	documentService,
@@ -12,8 +12,12 @@ export default function CodeEditorPage() {
 	const [isLoading, setIsLoading] = useState(true);
 	const [documentTitle, setDocumentTitle] = useState("Untitled Document");
 	const [isSaved, setIsSaved] = useState(false);
+	const hasInitialized = useRef(false);
 
 	useEffect(() => {
+		if (hasInitialized.current) return;
+		hasInitialized.current = true;
+
 		const initDocument = async () => {
 			try {
 				setIsLoading(true);
@@ -30,14 +34,15 @@ export default function CodeEditorPage() {
 						lastDoc.id
 					);
 					setInitialValue(content);
-					startAutoSync(lastDoc.id);
+					if (lastDoc.title !== "Untitled Document")
+						startAutoSync(lastDoc.id);
 				} else {
-					// Create single untitled document
-					const { id, content } =
-						await documentService.findOrCreateUntitledDocument();
+					const id = await documentService.createLocalDocument();
 					setDocId(id);
-					setInitialValue(content);
-					startAutoSync(id);
+					setInitialValue("");
+
+					// Do not start autosyncing yet
+					// startAutoSync(id);
 				}
 			} catch (error) {
 				console.error("Failed to initialize document:", error);

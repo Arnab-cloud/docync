@@ -11,9 +11,9 @@ class EditorDB extends Dexie {
 	constructor() {
 		super(DB_NAME);
 
-		this.version(1).stores({
-			documents: "++id, created_at, title",
-			changes: "++id, doc_id, synced",
+		this.version(2).stores({
+			documents: "++id, u_doc_id, created_at, title",
+			changes: "++id, doc_id, synced, [doc_id+synced]",
 		});
 	}
 }
