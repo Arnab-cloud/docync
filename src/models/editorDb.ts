@@ -12,7 +12,7 @@ class EditorDB extends Dexie {
 		super(DB_NAME);
 
 		this.version(1).stores({
-			documents: "++id",
+			documents: "++id, created_at, title",
 			changes: "++id, doc_id, synced",
 		});
 	}

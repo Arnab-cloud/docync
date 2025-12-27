@@ -131,7 +131,6 @@ export default function CodeEditor({ initialValue = "", docId }: Props) {
 			>
 				Show Diffs
 			</button>
-			{/* <button onClick={saveChangesToDB}>Save Now</button> */}
 		</div>
 	);
 }
